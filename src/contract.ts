@@ -37,6 +37,8 @@ export interface JobFrameGalleryDialogHostProps<TSelection = unknown> {
   selection: TSelection
   onChange: (next: TSelection) => void
   onClose: () => void
+  theme?: 'light' | 'dark'
+  onToggleTheme?: () => void
 }
 
 export interface JobFrameSkinPlugin<TSelection = unknown> {
@@ -47,5 +49,12 @@ export interface JobFrameSkinPlugin<TSelection = unknown> {
   saveSelection(selection: TSelection): void
   selectionSummary(selection: TSelection, locale: 'zh' | 'en'): string
   resolveFlowGraphMetrics(selection: TSelection): FlowGraphFrameMetrics
+  onHostColorThemeChange?: (selection: TSelection) => TSelection
+  /** 订阅插件内部触发的选择变化（如壁纸自动轮播或跨标签页同步），返回取消订阅函数 */
+  subscribeSelectionChange?: (listener: (next: TSelection) => void) => () => void
+  /** 是否已启用角色专属壁纸 */
+  isCharacterWallpaperActive?: (selection: TSelection) => boolean
+  /** 快速切换下一张或随机一张角色壁纸 */
+  stepWallpaper?: (selection: TSelection, mode?: 'next' | 'random') => TSelection
   GalleryDialog: ComponentType<JobFrameGalleryDialogHostProps<TSelection>>
 }

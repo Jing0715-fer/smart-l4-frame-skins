@@ -1,3 +1,9 @@
 node_modules/
 .DS_Store
 *.log
+
+# Raw downloaded source archives (extracted into assets/characters/)
+*.zip
+
+# Local scratch scripts / inventories
+scripts/_*

@@ -1,3 +1,20 @@
+import {
+  applyAppearanceConfig,
+  cloneDefaultAppearance,
+  sanitizeAppearanceConfig,
+  type AppearanceConfig,
+} from './appearanceSkins.js'
+import {
+  CHARACTER_MAP,
+  CHARACTER_ROSTER,
+  CHARACTER_SERIES,
+  getCharacterById,
+  getCharacterSeries,
+  getCharacterSlotUrl,
+  type CharacterFrameEntry,
+  type CharacterSeriesId,
+  type CharacterSeriesSpec,
+} from './characterRoster.js'
 import type { FlowGraphFrameGeometry, FlowMinimapHighlight } from './contract.js'
 
 const jobFrameLastUrl = new URL('../assets/job-frame-last.png', import.meta.url).href
@@ -10,45 +27,24 @@ const jobFrameCharBestUrl = new URL('../assets/job-frame-character-best.webp', i
 const jobFrameCharBothUrl = new URL('../assets/job-frame-animated.webp', import.meta.url).href
 const jobFrameCharFinalUrl = new URL('../assets/job-frame-character-final.webp', import.meta.url).href
 
-const finalAiGptClean = new URL('../assets/frames/final-ai-gpt-clean.png', import.meta.url).href
-const finalAiGptAnim = new URL('../assets/frames/final-ai-gpt-animated.webp', import.meta.url).href
-const finalAiQwenClean = new URL('../assets/frames/final-ai-qwen-clean.png', import.meta.url).href
-const finalAiQwenAnim = new URL('../assets/frames/final-ai-qwen-animated.webp', import.meta.url).href
-const finalAiDoubaoClean = new URL('../assets/frames/final-ai-doubao-clean.png', import.meta.url).href
-const finalAiDoubaoAnim = new URL('../assets/frames/final-ai-doubao-animated.webp', import.meta.url).href
-const finalAiGrokClean = new URL('../assets/frames/final-ai-grok-clean.png', import.meta.url).href
-const finalAiGrokAnim = new URL('../assets/frames/final-ai-grok-animated.webp', import.meta.url).href
-const finalAiGlmClean = new URL('../assets/frames/final-ai-glm-clean.png', import.meta.url).href
-const finalAiGlmAnim = new URL('../assets/frames/final-ai-glm-animated.webp', import.meta.url).href
-
-const finalMygoTomoriClean = new URL('../assets/frames/final-mygo-tomori-clean.png', import.meta.url).href
-const finalMygoTomoriAnim = new URL('../assets/frames/final-mygo-tomori-animated.webp', import.meta.url).href
-const finalMygoAnonClean = new URL('../assets/frames/final-mygo-anon-clean.png', import.meta.url).href
-const finalMygoAnonAnim = new URL('../assets/frames/final-mygo-anon-animated.webp', import.meta.url).href
-const finalMygoRaanaClean = new URL('../assets/frames/final-mygo-raana-clean.png', import.meta.url).href
-const finalMygoRaanaAnim = new URL('../assets/frames/final-mygo-raana-animated.webp', import.meta.url).href
-const finalMygoSoyoClean = new URL('../assets/frames/final-mygo-soyo-clean.png', import.meta.url).href
-const finalMygoSoyoAnim = new URL('../assets/frames/final-mygo-soyo-animated.webp', import.meta.url).href
-const finalMygoTakiClean = new URL('../assets/frames/final-mygo-taki-clean.png', import.meta.url).href
-const finalMygoTakiAnim = new URL('../assets/frames/final-mygo-taki-animated.webp', import.meta.url).href
-
-const finalAveUikaClean = new URL('../assets/frames/final-avemujica-uika-clean.png', import.meta.url).href
-const finalAveUikaAnim = new URL('../assets/frames/final-avemujica-uika-animated.webp', import.meta.url).href
-const finalAveMutsumiClean = new URL('../assets/frames/final-avemujica-mutsumi-clean.png', import.meta.url).href
-const finalAveMutsumiAnim = new URL('../assets/frames/final-avemujica-mutsumi-animated.webp', import.meta.url).href
-const finalAveUmiriClean = new URL('../assets/frames/final-avemujica-umiri-clean.png', import.meta.url).href
-const finalAveUmiriAnim = new URL('../assets/frames/final-avemujica-umiri-animated.webp', import.meta.url).href
-const finalAveNyamuClean = new URL('../assets/frames/final-avemujica-nyamu-clean.png', import.meta.url).href
-const finalAveNyamuAnim = new URL('../assets/frames/final-avemujica-nyamu-animated.webp', import.meta.url).href
-const finalAveSakikoClean = new URL('../assets/frames/final-avemujica-sakiko-clean.png', import.meta.url).href
-const finalAveSakikoAnim = new URL('../assets/frames/final-avemujica-sakiko-animated.webp', import.meta.url).href
-
 export type JobFrameSlot = FlowMinimapHighlight
 export type JobFramePackId = 'classic' | 'animated'
-export type FinalMapSeriesId = 'ai' | 'mygo' | 'avemujica'
+export type FinalMapSeriesId = CharacterSeriesId
 
 export const JOB_FRAME_SKIN_STORAGE_KEY = 'smart_l4.job-frame-skin.v1'
 export const JOB_FRAME_CONFIG_STORAGE_KEY = 'smart_l4.job-frame-config.v1'
+export const FAVORITE_CHARACTERS_STORAGE_KEY = 'smart_l4.favorite-characters.v1'
+
+export {
+  CHARACTER_ROSTER,
+  CHARACTER_SERIES,
+  getCharacterById,
+  getCharacterSeries,
+  getCharacterSlotUrl,
+  type CharacterFrameEntry,
+  type CharacterSeriesId,
+  type CharacterSeriesSpec,
+}
 
 export interface FinalMapThemeSpec {
   id: string
@@ -58,26 +54,19 @@ export interface FinalMapThemeSpec {
   accent: string
   classicUrl: string
   animatedUrl: string
+  hasOwnClassic: boolean
 }
 
-export const FINAL_MAP_THEMES: readonly FinalMapThemeSpec[] = [
-  { id: 'ai-gemini', series: 'ai', name: 'Gemini', nameEn: 'Gemini', accent: '#9333EA', classicUrl: jobFrameFinalUrl, animatedUrl: jobFrameCharFinalUrl },
-  { id: 'ai-gpt', series: 'ai', name: 'GPT', nameEn: 'GPT', accent: '#10A37F', classicUrl: finalAiGptClean, animatedUrl: finalAiGptAnim },
-  { id: 'ai-qwen', series: 'ai', name: 'Qwen · 通义', nameEn: 'Qwen', accent: '#6366F1', classicUrl: finalAiQwenClean, animatedUrl: finalAiQwenAnim },
-  { id: 'ai-doubao', series: 'ai', name: 'Doubao · 豆包', nameEn: 'Doubao', accent: '#3B82F6', classicUrl: finalAiDoubaoClean, animatedUrl: finalAiDoubaoAnim },
-  { id: 'ai-grok', series: 'ai', name: 'Grok', nameEn: 'Grok', accent: '#64748B', classicUrl: finalAiGrokClean, animatedUrl: finalAiGrokAnim },
-  { id: 'ai-glm', series: 'ai', name: 'GLM · 智谱', nameEn: 'GLM', accent: '#0EA5E9', classicUrl: finalAiGlmClean, animatedUrl: finalAiGlmAnim },
-  { id: 'mygo-tomori', series: 'mygo', name: '高松灯', nameEn: 'Tomori', accent: '#77BBDD', classicUrl: finalMygoTomoriClean, animatedUrl: finalMygoTomoriAnim },
-  { id: 'mygo-anon', series: 'mygo', name: '千早爱音', nameEn: 'Anon', accent: '#FF8899', classicUrl: finalMygoAnonClean, animatedUrl: finalMygoAnonAnim },
-  { id: 'mygo-raana', series: 'mygo', name: '要乐奈', nameEn: 'Raana', accent: '#77DD77', classicUrl: finalMygoRaanaClean, animatedUrl: finalMygoRaanaAnim },
-  { id: 'mygo-soyo', series: 'mygo', name: '长崎爽世', nameEn: 'Soyo', accent: '#FFDD88', classicUrl: finalMygoSoyoClean, animatedUrl: finalMygoSoyoAnim },
-  { id: 'mygo-taki', series: 'mygo', name: '椎名立希', nameEn: 'Taki', accent: '#7777AA', classicUrl: finalMygoTakiClean, animatedUrl: finalMygoTakiAnim },
-  { id: 'avemujica-uika', series: 'avemujica', name: '三角初华', nameEn: 'Uika', accent: '#BB9955', classicUrl: finalAveUikaClean, animatedUrl: finalAveUikaAnim },
-  { id: 'avemujica-mutsumi', series: 'avemujica', name: '若叶睦', nameEn: 'Mutsumi', accent: '#779977', classicUrl: finalAveMutsumiClean, animatedUrl: finalAveMutsumiAnim },
-  { id: 'avemujica-umiri', series: 'avemujica', name: '八幡海铃', nameEn: 'Umiri', accent: '#335566', classicUrl: finalAveUmiriClean, animatedUrl: finalAveUmiriAnim },
-  { id: 'avemujica-nyamu', series: 'avemujica', name: '祐天寺若麦', nameEn: 'Nyamu', accent: '#AA4477', classicUrl: finalAveNyamuClean, animatedUrl: finalAveNyamuAnim },
-  { id: 'avemujica-sakiko', series: 'avemujica', name: '丰川祥子', nameEn: 'Sakiko', accent: '#6688CC', classicUrl: finalAveSakikoClean, animatedUrl: finalAveSakikoAnim },
-] as const
+export const FINAL_MAP_THEMES: readonly FinalMapThemeSpec[] = CHARACTER_ROSTER.map((char) => ({
+  id: char.id,
+  series: char.series,
+  name: char.name,
+  nameEn: char.nameEn,
+  accent: char.accent,
+  classicUrl: char.classicFinalUrl ?? jobFrameFinalUrl,
+  animatedUrl: char.finalMapUrl,
+  hasOwnClassic: Boolean(char.classicFinalUrl),
+}))
 
 const FINAL_THEME_MAP = new Map<string, FinalMapThemeSpec>(
   FINAL_MAP_THEMES.map((theme) => [theme.id, theme]),
@@ -110,6 +99,11 @@ export interface JobFrameSelection {
   'best-res': JobFramePackId
   both: JobFramePackId
   'final-map': JobFrameFinalStyleId
+  /** Optional character ID for `latest` slot when mode is `animated` */
+  latestCharId?: string
+  /** Optional character ID for `best-res` slot when mode is `animated` */
+  bestResCharId?: string
+  appearance?: AppearanceConfig
 }
 
 const CLASSIC_GEOMETRY: FlowGraphFrameGeometry = {
@@ -184,8 +178,8 @@ export const JOB_FRAME_PACKS: readonly JobFramePackSpec[] = [
     nameEn: 'Character Edition',
     badge: '角色皮肤',
     badgeEn: 'Character',
-    description: '专属角色动图外框，支持 AI 娘、MyGO!!!!! 与 Ave Mujica 全系列。',
-    descriptionEn: 'Animated chibi frames including AI-tan, MyGO!!!!!, and Ave Mujica.',
+    description: '18 大系列 103 位角色，支持三格式（Last / Best / Final）自由切换。',
+    descriptionEn: '103 animated characters across 18 series with Last / Best / Final frame formats.',
     accent: '#F59E0B',
     previewSlot: 'both',
     variants: {
@@ -240,8 +234,347 @@ export function getJobFramePack(id: JobFramePackId): JobFramePackSpec {
   return PACK_MAP.get(id) ?? JOB_FRAME_PACKS[0]!
 }
 
-export function selectionForPack(packId: JobFramePackId): JobFrameSelection {
-  return { latest: packId, 'best-res': packId, both: packId, 'final-map': packId }
+export function selectionForPack(packId: JobFramePackId, appearance?: AppearanceConfig): JobFrameSelection {
+  return {
+    latest: packId,
+    'best-res': packId,
+    both: packId,
+    'final-map': packId,
+    appearance: appearance ? sanitizeAppearanceConfig(appearance) : cloneDefaultAppearance(),
+  }
+}
+
+export function selectionWithCharacterAllSlots(
+  selection: JobFrameSelection,
+  charId: string,
+): JobFrameSelection {
+  const char = CHARACTER_MAP.get(charId)
+  if (!char) return selection
+  return {
+    ...selection,
+    latest: 'animated',
+    'best-res': 'animated',
+    'final-map': makeFinalStyleId(char.id, 'animated'),
+    latestCharId: char.id,
+    bestResCharId: char.id,
+  }
+}
+
+export function selectionWithCharacterFullBundle(
+  selection: JobFrameSelection,
+  charId: string,
+): JobFrameSelection {
+  const char = CHARACTER_MAP.get(charId)
+  if (!char) return selection
+  const appearance = getSelectionAppearance(selection)
+  return {
+    ...selectionWithCharacterAllSlots(selection, char.id),
+    appearance: {
+      ...appearance,
+      theme: {
+        ...appearance.theme,
+        mode: 'character',
+        characterId: char.id,
+      },
+      background: {
+        ...appearance.background,
+        type: 'character-wallpaper',
+        characterId: char.id,
+        imageTone: 'auto',
+        adaptiveBlend: true,
+        opacity: appearance.background.type === 'default' ? 0.48 : appearance.background.opacity,
+        scrim: appearance.background.type === 'default' ? 0.18 : appearance.background.scrim,
+      },
+    },
+  }
+}
+
+export interface CuratedBundleSpec {
+  id: string
+  characterId: string
+  name: string
+  nameEn: string
+  tagline: string
+  taglineEn: string
+  scope: 'canvas' | 'global'
+  gridStyle: 'grid' | 'dots' | 'none'
+  opacity: number
+  scrim: number
+  blur: number
+  focalPosition: string
+}
+
+export const CURATED_BUNDLES: readonly CuratedBundleSpec[] = [
+  {
+    id: 'mygo-starlight',
+    characterId: 'mygo-tomori',
+    name: '星空 Livehouse',
+    nameEn: 'Starlight Livehouse',
+    tagline: '高松灯全套 · 柔雾星空画布',
+    taglineEn: 'Tomori full set · twilight livehouse backdrop',
+    scope: 'canvas',
+    gridStyle: 'dots',
+    opacity: 0.5,
+    scrim: 0.16,
+    blur: 0,
+    focalPosition: '50% 24%',
+  },
+  {
+    id: 'avemujica-masquerade',
+    characterId: 'avemujica-sakiko',
+    name: '哥特假面舞台',
+    nameEn: 'Gothic Masquerade',
+    tagline: '丰川祥子全套 · 深邃酒红毛玻璃',
+    taglineEn: 'Sakiko full set · velvet glass stage',
+    scope: 'global',
+    gridStyle: 'none',
+    opacity: 0.46,
+    scrim: 0.22,
+    blur: 2,
+    focalPosition: '50% 24%',
+  },
+  {
+    id: 'frieren-meadow',
+    characterId: 'frieren-frieren',
+    name: '苍月草花海',
+    nameEn: 'Blue-Moon Meadow',
+    tagline: '芙莉莲全套 · 清透水彩科研风',
+    taglineEn: 'Frieren full set · airy watercolor lab',
+    scope: 'canvas',
+    gridStyle: 'grid',
+    opacity: 0.45,
+    scrim: 0.14,
+    blur: 0,
+    focalPosition: '50% 24%',
+  },
+  {
+    id: 'ai-cryo-lab',
+    characterId: 'ai-gemini',
+    name: '极光科研室',
+    nameEn: 'Aurora Cryo Lab',
+    tagline: 'Gemini 娘全套 · 精密点阵画布',
+    taglineEn: 'Gemini-tan full set · precision studio dots',
+    scope: 'canvas',
+    gridStyle: 'dots',
+    opacity: 0.48,
+    scrim: 0.16,
+    blur: 0,
+    focalPosition: '50% 24%',
+  },
+  {
+    id: 'wuwa-jinzhou',
+    characterId: 'wuwa-jinhsi',
+    name: '今州云海',
+    nameEn: 'Jinzhou Sea of Clouds',
+    tagline: '今汐全套 · 苍白水墨微光',
+    taglineEn: 'Jinhsi full set · ethereal ink-wash glow',
+    scope: 'global',
+    gridStyle: 'dots',
+    opacity: 0.44,
+    scrim: 0.2,
+    blur: 1,
+    focalPosition: '50% 24%',
+  },
+  {
+    id: 'fsn-fuyuki',
+    characterId: 'fsn-saber_artoria',
+    name: '冬木月夜',
+    nameEn: 'Fuyuki Moonlit Bridge',
+    tagline: '阿尔托莉雅全套 · 皇家蓝金粒子',
+    taglineEn: 'Saber full set · royal blue & golden mana',
+    scope: 'canvas',
+    gridStyle: 'grid',
+    opacity: 0.5,
+    scrim: 0.18,
+    blur: 0,
+    focalPosition: '50% 24%',
+  },
+] as const
+
+export function selectionFromCuratedBundle(
+  selection: JobFrameSelection,
+  bundleId: string,
+): JobFrameSelection {
+  const bundle = CURATED_BUNDLES.find((item) => item.id === bundleId)
+  if (!bundle) return selection
+  const base = selectionWithCharacterFullBundle(selection, bundle.characterId)
+  const appearance = getSelectionAppearance(base)
+  return {
+    ...base,
+    appearance: {
+      ...appearance,
+      background: {
+        ...appearance.background,
+        scope: bundle.scope,
+        gridStyle: bundle.gridStyle,
+        opacity: bundle.opacity,
+        scrim: bundle.scrim,
+        blur: bundle.blur,
+        focalPosition: bundle.focalPosition,
+      },
+    },
+  }
+}
+
+export function readFavoriteCharacterIds(): string[] {
+  try {
+    const raw = window.localStorage.getItem(FAVORITE_CHARACTERS_STORAGE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter((id): id is string => typeof id === 'string' && CHARACTER_MAP.has(id))
+  } catch {
+    return []
+  }
+}
+
+export function saveFavoriteCharacterIds(ids: readonly string[]): string[] {
+  const unique = Array.from(new Set(ids.filter((id) => CHARACTER_MAP.has(id))))
+  try {
+    window.localStorage.setItem(FAVORITE_CHARACTERS_STORAGE_KEY, JSON.stringify(unique))
+  } catch {
+    // 忽略受限存储环境
+  }
+  return unique
+}
+
+export function toggleFavoriteCharacterId(charId: string): string[] {
+  if (!CHARACTER_MAP.has(charId)) return readFavoriteCharacterIds()
+  const current = readFavoriteCharacterIds()
+  const next = current.includes(charId)
+    ? current.filter((id) => id !== charId)
+    : [...current, charId]
+  return saveFavoriteCharacterIds(next)
+}
+
+export function stepCharacterWallpaper(
+  selection: JobFrameSelection,
+  mode: 'next' | 'random' = 'next',
+  favoriteIds?: readonly string[],
+): JobFrameSelection {
+  const appearance = getSelectionAppearance(selection)
+  const currentId = appearance.background.characterId
+  const currentChar = CHARACTER_MAP.get(currentId) ?? CHARACTER_ROSTER[0]!
+  const scope = appearance.background.slideshow?.scope ?? 'series'
+
+  let pool: readonly CharacterFrameEntry[] = CHARACTER_ROSTER
+  if (scope === 'series') {
+    pool = CHARACTER_ROSTER.filter((c) => c.series === currentChar.series)
+  } else if (scope === 'favorites') {
+    const favs = (favoriteIds ?? readFavoriteCharacterIds())
+      .map((id) => CHARACTER_MAP.get(id))
+      .filter((c): c is CharacterFrameEntry => Boolean(c))
+    if (favs.length > 0) pool = favs
+  }
+  if (pool.length === 0) pool = CHARACTER_ROSTER
+
+  let target: CharacterFrameEntry
+  if (pool.length === 1) {
+    target = pool[0]!
+  } else if (mode === 'random') {
+    const candidates = pool.filter((c) => c.id !== currentChar.id)
+    target = candidates[Math.floor(Math.random() * candidates.length)] ?? pool[0]!
+  } else {
+    const idx = pool.findIndex((c) => c.id === currentChar.id)
+    target = pool[(idx + 1) % pool.length]!
+  }
+
+  return {
+    ...selection,
+    appearance: {
+      ...appearance,
+      theme:
+        appearance.theme.mode === 'character'
+          ? { ...appearance.theme, characterId: target.id }
+          : appearance.theme,
+      background: {
+        ...appearance.background,
+        type: 'character-wallpaper',
+        characterId: target.id,
+        imageTone: 'auto',
+        adaptiveBlend: true,
+        opacity: appearance.background.type === 'default' ? 0.48 : appearance.background.opacity,
+        scrim: appearance.background.type === 'default' ? 0.18 : appearance.background.scrim,
+      },
+    },
+  }
+}
+
+export function exportSelectionJson(
+  selection: JobFrameSelection,
+  options?: { includeDataUrl?: boolean },
+): string {
+  const appearance = getSelectionAppearance(selection)
+  const includeDataUrl = options?.includeDataUrl ?? false
+  const sanitized: JobFrameSelection = {
+    ...selection,
+    appearance: {
+      ...appearance,
+      background: {
+        ...appearance.background,
+        imageUrl:
+          !includeDataUrl && appearance.background.imageUrl.startsWith('data:')
+            ? ''
+            : appearance.background.imageUrl,
+      },
+    },
+  }
+  return JSON.stringify(sanitized, null, 2)
+}
+
+export function importSelectionJson(raw: string): JobFrameSelection | null {
+  try {
+    const parsed = JSON.parse(raw) as Partial<
+      Record<'latest' | 'best-res' | 'both' | 'final-map' | 'latestCharId' | 'bestResCharId' | 'appearance', unknown>
+    >
+    if (
+      !parsed
+      || typeof parsed !== 'object'
+      || !isJobFramePackId(parsed.latest)
+      || !isJobFramePackId(parsed['best-res'])
+      || !isJobFramePackId(parsed.both)
+    ) {
+      return null
+    }
+    const latestCharId =
+      typeof parsed.latestCharId === 'string' && CHARACTER_MAP.has(parsed.latestCharId)
+        ? parsed.latestCharId
+        : undefined
+    const bestResCharId =
+      typeof parsed.bestResCharId === 'string' && CHARACTER_MAP.has(parsed.bestResCharId)
+        ? parsed.bestResCharId
+        : undefined
+    return {
+      latest: parsed.latest,
+      'best-res': parsed['best-res'],
+      both: parsed.both,
+      'final-map': isJobFrameFinalStyleId(parsed['final-map']) ? parsed['final-map'] : parsed.both,
+      ...(latestCharId ? { latestCharId } : {}),
+      ...(bestResCharId ? { bestResCharId } : {}),
+      appearance: sanitizeAppearanceConfig(parsed.appearance),
+    }
+  } catch {
+    return null
+  }
+}
+
+export function getSelectionAppearance(selection: JobFrameSelection): AppearanceConfig {
+  return sanitizeAppearanceConfig(selection.appearance)
+}
+
+export function resetThemeToHost(selection: JobFrameSelection): JobFrameSelection {
+  const appearance = getSelectionAppearance(selection)
+  if (appearance.theme.mode === 'host') return selection
+  return {
+    ...selection,
+    appearance: {
+      ...appearance,
+      theme: {
+        ...appearance.theme,
+        mode: 'host',
+      },
+    },
+  }
 }
 
 export function unifiedPackIdOf(selection: JobFrameSelection): JobFramePackId | 'custom' {
@@ -249,6 +582,8 @@ export function unifiedPackIdOf(selection: JobFrameSelection): JobFramePackId | 
     selection.latest === selection['best-res']
     && selection.latest === selection.both
     && selection.latest === selection['final-map']
+    && !selection.latestCharId
+    && !selection.bestResCharId
   ) {
     return selection.latest
   }
@@ -275,6 +610,40 @@ export function resolveFinalThemeVariant(
   }
 }
 
+export function resolveCharacterSlotVariant(
+  char: CharacterFrameEntry,
+  slot: 'latest' | 'best-res' | 'final-map',
+  mode: JobFramePackId = 'animated',
+): JobFrameVariantStyle {
+  if (slot === 'final-map') {
+    const theme = FINAL_THEME_MAP.get(char.id)
+    if (theme) return resolveFinalThemeVariant(theme, mode)
+    return {
+      imageUrl: mode === 'animated' ? char.finalMapUrl : (char.classicFinalUrl ?? jobFrameFinalUrl),
+      cssInset: mode === 'animated' ? '-131px -19px -16px -19px' : '-48px -19px -16px -19px',
+      gridMarginTop: mode === 'animated' ? 131 : 48,
+      geometry: mode === 'animated' ? CHARACTER_FINAL_GEOMETRY : CLASSIC_GEOMETRY,
+    }
+  }
+  if (mode === 'classic') {
+    return getJobFramePack('classic').variants[slot]
+  }
+  if (slot === 'latest') {
+    return {
+      imageUrl: char.latestUrl,
+      cssInset: '-131px -18px -18px -19px',
+      gridMarginTop: 131,
+      geometry: CHARACTER_LAST_GEOMETRY,
+    }
+  }
+  return {
+    imageUrl: char.bestResUrl,
+    cssInset: '-126px -19px -16px -19px',
+    gridMarginTop: 126,
+    geometry: CHARACTER_BEST_GEOMETRY,
+  }
+}
+
 export function resolveJobFrameVariant(
   selection: JobFrameSelection,
   slot: JobFrameSlot,
@@ -282,6 +651,14 @@ export function resolveJobFrameVariant(
   if (slot === 'final-map') {
     const { theme, mode } = parseFinalStyleId(selection['final-map'])
     return resolveFinalThemeVariant(theme, mode)
+  }
+  if (slot === 'latest' && selection.latest === 'animated' && selection.latestCharId) {
+    const char = CHARACTER_MAP.get(selection.latestCharId)
+    if (char) return resolveCharacterSlotVariant(char, 'latest', 'animated')
+  }
+  if (slot === 'best-res' && selection['best-res'] === 'animated' && selection.bestResCharId) {
+    const char = CHARACTER_MAP.get(selection.bestResCharId)
+    if (char) return resolveCharacterSlotVariant(char, 'best-res', 'animated')
   }
   return getJobFramePack(selection[slot]).variants[slot]
 }
@@ -301,17 +678,30 @@ export function readJobFrameSelection(): JobFrameSelection {
   try {
     const raw = window.localStorage.getItem(JOB_FRAME_CONFIG_STORAGE_KEY)
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<Record<'latest' | 'best-res' | 'both' | 'final-map', unknown>>
+      const parsed = JSON.parse(raw) as Partial<
+        Record<'latest' | 'best-res' | 'both' | 'final-map' | 'latestCharId' | 'bestResCharId' | 'appearance', unknown>
+      >
       if (
         isJobFramePackId(parsed.latest)
         && isJobFramePackId(parsed['best-res'])
         && isJobFramePackId(parsed.both)
       ) {
+        const latestCharId =
+          typeof parsed.latestCharId === 'string' && CHARACTER_MAP.has(parsed.latestCharId)
+            ? parsed.latestCharId
+            : undefined
+        const bestResCharId =
+          typeof parsed.bestResCharId === 'string' && CHARACTER_MAP.has(parsed.bestResCharId)
+            ? parsed.bestResCharId
+            : undefined
         return {
           latest: parsed.latest,
           'best-res': parsed['best-res'],
           both: parsed.both,
           'final-map': isJobFrameFinalStyleId(parsed['final-map']) ? parsed['final-map'] : parsed.both,
+          ...(latestCharId ? { latestCharId } : {}),
+          ...(bestResCharId ? { bestResCharId } : {}),
+          appearance: sanitizeAppearanceConfig(parsed.appearance),
         }
       }
     }
@@ -320,6 +710,78 @@ export function readJobFrameSelection(): JobFrameSelection {
   } catch {
     return selectionForPack('classic')
   }
+}
+
+let lastAppliedAppearance: AppearanceConfig | null = null
+let lastAppliedSelection: JobFrameSelection | null = null
+let themeObserverInstalled = false
+let slideshowTimerId: number | null = null
+let slideshowTimerKey = ''
+
+function resolveCharacterAccentById(characterId: string): string {
+  return FINAL_THEME_MAP.get(characterId)?.accent ?? FINAL_MAP_THEMES[0]!.accent
+}
+
+function resolveCharacterWallpaperById(characterId: string): string | undefined {
+  return CHARACTER_MAP.get(characterId)?.wallpaperUrl
+}
+
+function preloadWallpaperAndApply(nextSelection: JobFrameSelection) {
+  const nextAppearance = getSelectionAppearance(nextSelection)
+  const url = resolveCharacterWallpaperById(nextAppearance.background.characterId)
+  if (!url || typeof Image === 'undefined') {
+    saveJobFrameSelection(nextSelection)
+    return
+  }
+  const img = new Image()
+  let settled = false
+  const commit = () => {
+    if (settled) return
+    settled = true
+    saveJobFrameSelection(nextSelection)
+  }
+  img.onload = commit
+  img.onerror = commit
+  img.src = url
+  if (img.complete) commit()
+}
+
+function syncWallpaperSlideshowTimer(selection: JobFrameSelection) {
+  if (typeof window === 'undefined') return
+  const appearance = getSelectionAppearance(selection)
+  const slide = appearance.background.slideshow
+  const active = appearance.background.type === 'character-wallpaper' && Boolean(slide?.enabled)
+  const nextKey = active ? `${slide!.intervalMinutes}:${slide!.scope}` : ''
+  if (nextKey === slideshowTimerKey) return
+  if (slideshowTimerId !== null) {
+    window.clearInterval(slideshowTimerId)
+    slideshowTimerId = null
+  }
+  slideshowTimerKey = nextKey
+  if (!active || !slide) return
+  const intervalMs = Math.max(60_000, Math.round(slide.intervalMinutes * 60_000))
+  slideshowTimerId = window.setInterval(() => {
+    if (typeof document !== 'undefined' && document.hidden) return
+    if (!lastAppliedSelection) return
+    const next = stepCharacterWallpaper(lastAppliedSelection, 'next', readFavoriteCharacterIds())
+    preloadWallpaperAndApply(next)
+  }, intervalMs)
+}
+
+function ensureThemeObserver() {
+  if (themeObserverInstalled || typeof document === 'undefined' || typeof MutationObserver === 'undefined') {
+    return
+  }
+  themeObserverInstalled = true
+  const observer = new MutationObserver(() => {
+    if (lastAppliedAppearance) {
+      applyAppearanceConfig(lastAppliedAppearance, resolveCharacterAccentById, resolveCharacterWallpaperById)
+    }
+  })
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme'],
+  })
 }
 
 export function applyJobFrameSelection(selection: JobFrameSelection) {
@@ -352,6 +814,51 @@ export function applyJobFrameSelection(selection: JobFrameSelection) {
 
   root.style.setProperty('--job-frame-grid-margin-top', `${bestStyle.gridMarginTop}px`)
   root.style.setProperty('--job-frame-grid-final-margin-top', `${finalStyle.gridMarginTop}px`)
+
+  const appearance = getSelectionAppearance(selection)
+  lastAppliedSelection = selection
+  lastAppliedAppearance = appearance
+  ensureThemeObserver()
+  applyAppearanceConfig(appearance, resolveCharacterAccentById, resolveCharacterWallpaperById)
+  syncWallpaperSlideshowTimer(selection)
+}
+
+const selectionListeners = new Set<(next: JobFrameSelection) => void>()
+let storageSyncInstalled = false
+
+function notifySelectionListeners(next: JobFrameSelection) {
+  for (const listener of selectionListeners) {
+    try {
+      listener(next)
+    } catch {
+      // 单个监听异常不影响其余订阅者
+    }
+  }
+}
+
+function ensureStorageSyncListener() {
+  if (storageSyncInstalled || typeof window === 'undefined') return
+  storageSyncInstalled = true
+  window.addEventListener('storage', (event) => {
+    if (event.key !== JOB_FRAME_CONFIG_STORAGE_KEY) return
+    const next = readJobFrameSelection()
+    applyJobFrameSelection(next)
+    notifySelectionListeners(next)
+  })
+}
+
+export function isCharacterWallpaperActive(selection: JobFrameSelection): boolean {
+  return getSelectionAppearance(selection).background.type === 'character-wallpaper'
+}
+
+export function subscribeJobFrameSelectionChange(
+  listener: (next: JobFrameSelection) => void,
+): () => void {
+  selectionListeners.add(listener)
+  ensureStorageSyncListener()
+  return () => {
+    selectionListeners.delete(listener)
+  }
 }
 
 export function saveJobFrameSelection(selection: JobFrameSelection) {
@@ -362,7 +869,8 @@ export function saveJobFrameSelection(selection: JobFrameSelection) {
       window.localStorage.setItem(JOB_FRAME_SKIN_STORAGE_KEY, unified)
     }
   } catch {
-    // 忽略存储受限环境
+    // 忽略存储受限或图片超配额环境
   }
   applyJobFrameSelection(selection)
+  notifySelectionListeners(selection)
 }

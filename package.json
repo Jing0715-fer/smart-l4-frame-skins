@@ -1,7 +1,7 @@
 {
   "name": "smart-l4-frame-skins",
-  "version": "1.0.0",
-  "description": "Optional Job card frame skin gallery plugin for SMART L4 (Classic Tech + AI-tan, MyGO!!!!!, Ave Mujica animated chibi frames).",
+  "version": "2.1.0",
+  "description": "Optional Job card frame, 102-character gallery, exclusive wallpapers, workspace theme, and canvas background plugin for SMART L4.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -20,7 +20,8 @@
     "**/*.css"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json && node scripts/copy-assets.mjs"
+    "build": "tsc -p tsconfig.json && node scripts/copy-assets.mjs",
+    "verify-assets": "node scripts/verify-assets.mjs"
   },
   "peerDependencies": {
     "lucide-react": ">=0.400.0",
